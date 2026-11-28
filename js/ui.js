@@ -46,6 +46,7 @@ function viewHello() {
 }
 
 /* ---------- Aujourd'hui ---------- */
+const tile = (ic, bg, t, s, r, g) => '<button class="tile-g" data-a="game" data-g="' + g + '"><span class="ic-sq bg-' + bg + '">' + ico(ic) + '</span><b>' + t + '</b><small>' + s + '</small>' + (r ? '<em>' + r + '</em>' : '') + '</button>';
 function viewToday() {
   const q = M.dueQueue(), n = q.length, xp = S.st.xp, l = M.level(xp), a = M.lvlXP(l), b = M.lvlXP(l + 1), dt = S.st.days[M.today()] || 0, st = M.streak(), pend = M.counts().pending;
   const date = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }), C = 2 * Math.PI * 46, g = Math.min(dt / M.GOAL, 1);
@@ -54,19 +55,21 @@ function viewToday() {
   return '<div class="lt"><h1>Aujourd’hui</h1><p class="sub">' + esc(date.charAt(0).toUpperCase() + date.slice(1)) + '</p></div>' + syncLine() +
     '<div class="stack" style="margin-top:14px">' + segLang() +
     (S.words.length ? (n ?
-      '<section class="hero"><div class="k">Révision du jour</div><div class="n">' + n + '<small>mot' + (n > 1 ? 's' : '') + '</small></div><p>Tes mots reviennent juste avant que tu les oublies. Quelques minutes suffisent.</p><button class="btn white" data-a="review">Commencer</button></section>' :
-      '<section class="hero done"><div class="k">Révision du jour</div><div class="n">À jour</div><p>' + (next ? 'Prochaine révision ' + M.nextText(next) + '.' : 'Bravo, tout est revu.') + '</p><button class="btn white" data-a="more" style="color:#0a8a4a">Revoir 10 mots de plus</button></section>') :
+      '<section class="hero"><div class="k">Séance du jour</div><div class="n">' + n + '<small>mot' + (n > 1 ? 's' : '') + '</small></div><p>Tes mots reviennent juste avant que tu les oublies. Quelques minutes suffisent.</p><button class="btn white" data-a="session">Commencer la séance</button></section>' :
+      '<section class="hero done"><div class="k">Séance du jour</div><div class="n">À jour</div><p>' + (next ? 'Prochaine révision ' + M.nextText(next) + '.' : 'Bravo, tout est revu.') + '</p><button class="btn white" data-a="more" style="color:#2f6f5e">Travailler 8 mots de plus</button></section>') :
       '<section class="empty card"><span>' + ico('book') + '</span><h2>Aucun mot pour l’instant</h2><p>Surligne des mots sur ta Kobo : ils apparaissent ici dès qu’elle se connecte au Wi-Fi.</p></section>') +
     memoCard() +
     '<section class="stats3"><div class="ring"><svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="46" fill="none" stroke="var(--fill)" stroke-width="12"/><circle cx="56" cy="56" r="46" fill="none" stroke="var(--green)" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * g) + ' ' + C + '"/></svg><div class="mid"><b>' + Math.min(dt, M.GOAL) + '</b><span>/ ' + M.GOAL + ' XP</span></div></div>' +
     '<div class="col"><div class="stat"><span class="i" style="color:var(--orange)">' + ico('flame') + '</span><div><div class="v">' + st + '</div><div class="l">jour' + (st > 1 ? 's' : '') + ' de suite</div></div></div>' +
     '<div class="stat"><span class="i" style="color:var(--indigo)">' + ico('bolt') + '</span><div><div class="v">Niveau ' + l + '</div><div class="l">' + (b - xp) + ' XP avant le suivant</div></div></div></div></section></div>' +
-    '<h2 class="gt">S’entraîner</h2><div class="group">' +
-    row({ ic: 'bolt', bg: 'orange', t: 'Défi éclair', s: '60 secondes, un maximum de bonnes réponses', r: rec('flash'), a: 'game', d: 'data-g="flash"' }) +
-    row({ ic: 'pairs', bg: 'purple', t: 'Paires', s: 'Associe 5 mots à leur sens', r: rec('pairs'), a: 'game', d: 'data-g="pairs"' }) +
-    row({ ic: 'blank', bg: 'teal', t: 'Phrase à trous', s: 'Retrouve le mot dans la phrase du livre', a: 'game', d: 'data-g="cloze"' }) +
-    row({ ic: 'pencil', bg: 'green', t: 'Écris-le', s: 'Retrouve le mot et écris-le', a: 'game', d: 'data-g="write"' }) +
-    row({ ic: 'wave', bg: 'blue', t: 'Dictée', s: 'Écoute le mot et écris-le', a: 'game', d: 'data-g="dict"' }) + '</div>' +
+    '<h2 class="gt">S’entraîner</h2>' +
+    '<section class="method"><span class="k">La méthode</span><b>Se tester, c’est apprendre</b><p>Chaque séance mélange reconnaissance, rappel écrit et phrases du livre, et ramène les mots oubliés au bon moment.</p><button class="btn sm tint" data-a="method">Pourquoi ça marche · sources</button></section>' +
+    '<div class="tiles">' +
+    tile('bolt', 'orange', 'Défi éclair', '60 secondes', rec('flash'), 'flash') +
+    tile('pairs', 'purple', 'Paires', '5 mots et leur sens', rec('pairs'), 'pairs') +
+    tile('blank', 'teal', 'Phrase à trous', 'Dans le livre', '', 'cloze') +
+    tile('pencil', 'green', 'Écris-le', 'Retrouve le mot', '', 'write') + '</div>' +
+    '<div class="group" style="margin-top:12px">' + row({ ic: 'book', bg: 'gray', t: 'Cartes à retourner', s: 'La méthode classique, à ton rythme', a: 'review' }) + '</div>' +
     '<h2 class="gt">Rappel</h2><div class="group">' + row({ ic: 'bell', bg: 'red', t: 'Rappel quotidien', s: S.set.rappels ? 'Ajouté à l’app Rappels' : 'Une notification chaque jour pour t’entraîner', a: 'remind' }) + '</div>' +
     (pend ? '<p class="gf">' + pend + ' mot' + (pend > 1 ? 's attendent' : ' attend') + ' leur traduction ou définition et ' + (pend > 1 ? 'rejoindront' : 'rejoindra') + ' les jeux dès qu’elle arrive.</p>' : '');
 }
@@ -286,6 +289,23 @@ async function shareReminder() {
   else { await copyOrShare(data.text + '\n' + APP_URL, 'copy'); M.toast('Lien copié : colle-le dans Rappels'); }
 }
 
+/* ---------- Pourquoi ça marche ---------- */
+const SOURCES = [
+  { t: 'Se tester plutôt que relire', d: 'Chercher la réponse dans sa mémoire est un meilleur entraînement que relire. Une revue de dix techniques d’étude classe le test pratique et la révision espacée en « grande utilité », et la relecture ou le surlignage en faible utilité. Les tests de rappel (retrouver le mot) profitent plus que les tests de reconnaissance (choisir parmi des propositions) : l’appli commence par reconnaître, puis te fait écrire.',
+    s: [['Dunlosky et al. (2013), Psychological Science in the Public Interest', 'https://doi.org/10.1177/1529100612453266'], ['Rowland (2014), Psychological Bulletin, 140(6)', 'https://doi.org/10.1037/a0037559']] },
+  { t: 'Espacer les révisions', d: 'Pour le vocabulaire d’une langue étrangère, étaler les révisions bat les concentrer : méta-analyse de 48 expériences (37 études), avec un effet moyen à grand. Des intervalles égaux ou croissants se valent ; les intervalles plus longs gardent mieux à long terme. C’est le principe de la séance du jour : un mot revient quand il est sur le point d’être oublié.',
+    s: [['Kim & Webb (2022), Language Learning, 72', 'https://doi.org/10.1111/lang.12479']] },
+  { t: 'Varier les exercices, travailler en contexte', d: 'Avec 48 mots rares, les exercices à trous dans une phrase ont donné d’aussi bons résultats que les cartes mémoire quand ils sont espacés, et ils ont donné de meilleurs résultats juste après la séance. D’où les phrases tirées de tes livres et le mélange des formats.',
+    s: [['Webb & Kim (2023), Modern Language Journal', 'https://doi.org/10.1111/modl.12879']] },
+  { t: 'Une correction immédiate', d: 'Dans la méta-analyse sur l’espacement, un retour de correction (immédiat ou différé) accompagne un fort bénéfice de rétention. Après chaque réponse, l’appli te montre le mot, son sens et la phrase.',
+    s: [['Kim & Webb (2022), Language Learning, 72', 'https://doi.org/10.1111/lang.12479']] }
+];
+function openMethod() {
+  sheet('Pourquoi ça marche', () => '<div class="card"><p style="margin:0;font:400 17px/1.5 var(--serif)">Ce que l’appli te propose repose sur ce que la recherche sait de la mémoire, pas sur l’habitude. Voici d’où vient chaque choix.</p></div>' +
+    SOURCES.map(x => '<section class="card"><h3>' + esc(x.t) + '</h3><p style="margin:0 0 10px;font-size:15px;line-height:1.5">' + esc(x.d) + '</p>' + x.s.map(s => '<a class="src" href="' + s[1] + '" target="_blank" rel="noopener">' + esc(s[0]) + '</a>').join('') + '</section>').join('') +
+    '<p class="gf">Ce que ces études ne disent pas : les jeux (Défi éclair, Paires) et les points sont là pour te donner envie de revenir, pas parce qu’une étude prouverait qu’ils font mieux apprendre. La dictée a été retirée.</p>');
+}
+
 /* ---------- actions ---------- */
 const A = {
   tab: el => setTab(el.dataset.t),
@@ -295,7 +315,9 @@ const A = {
   settings: el => openSettings(el && el.dataset && el.dataset.s),
   lang: el => { M.pickLang(el.dataset.l); M.emit(); },
   review: () => M.games.review(),
-  more: () => M.games.review(M.weak().slice(0, 10)),
+  session: () => M.games.session(),
+  method: () => openMethod(),
+  more: () => M.games.session(M.weak().slice(0, 8)),
   drill: () => { const hard = S.words.filter(w => M.P(w).lapses > 0).sort((a, b) => M.P(b).lapses - M.P(a).lapses).slice(0, 8); M.games.review(hard); },
   game: el => M.games[el.dataset.g] && M.games[el.dataset.g](),
   remind: () => openRemind(),

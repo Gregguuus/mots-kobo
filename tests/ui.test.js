@@ -76,20 +76,44 @@ const bad = s => /&amp;|&#|&lt;|\[object|undefined|NaN|\bnull\b|\{\}|\[\]/.test(
   // 5. révision et jeux, en anglais puis en français
   async function games(lang) {
     await p.click('.tab[data-t="today"]'); await p.click('.seg [data-l="' + lang + '"]'); await p.waitForTimeout(250);
-    await p.click('[data-a="review"]'); await p.waitForSelector('#show'); await p.waitForTimeout(450); await shot('7-revision-' + lang); await p.keyboard.press(' '); await p.waitForSelector('.grade'); await p.waitForTimeout(650); await shot('8-verso-' + lang);
+    await p.evaluate(() => window.M.games.review(window.M.S.words.slice(0, 3))); await p.waitForSelector('#show'); await p.waitForTimeout(450); await shot('7-revision-' + lang); await p.keyboard.press(' '); await p.waitForSelector('.grade'); await p.waitForTimeout(650); await shot('8-verso-' + lang);
     const back = await p.evaluate(() => document.querySelector('.cover.on .face.back').innerText); if (bad(back)) fail('verso parasite : ' + back);
     const labels = await p.$$eval('.grade', b => b.map(x => x.innerText.replace(/\n/g, ' '))); if (labels.length !== 4) fail('boutons de note');
     await p.keyboard.press('3'); await p.waitForSelector('#show'); await p.click('.cover.on [data-x]'); await p.waitForTimeout(600);
-    for (const g of ['flash', 'pairs', 'cloze', 'write', 'dict']) {
+    for (const g of ['flash', 'pairs', 'cloze', 'write']) {
       if (lang === 'fr' && g === 'cloze') continue;
       await p.click('[data-g="' + g + '"]'); await p.waitForSelector('.cover.on .cover-body > *'); await p.waitForTimeout(600); if (lang === 'en') await shot('9-jeu-' + g);
       const t = await p.evaluate(() => document.querySelector('.cover.on').innerText); if (bad(t)) fail('texte parasite (' + g + ', ' + lang + ') : ' + t.slice(0, 120));
-      if (g === 'dict') { if (!/Indice/.test(t)) fail('la dictée n’affiche pas d’indice'); await p.click('.cover.on [data-sp]'); await p.waitForTimeout(150); }
       if (g === 'write') { await p.fill('.cover.on #in', 'zzzzzz'); await p.press('.cover.on #in', 'Enter'); if (!/réessaie/.test(await p.textContent('.cover.on #vd'))) fail('mauvaise réponse non signalée'); }
       await p.click('.cover.on [data-x]'); await p.waitForTimeout(550);
     }
     console.log('Jeux en', lang === 'en' ? 'anglais' : 'français', ': OK');
   }
+
+  async function session(lang) {
+    await p.click('.tab[data-t="today"]'); await p.click('.seg [data-l="' + lang + '"]'); await p.waitForTimeout(250);
+    if (/Dictée/.test(await text())) fail('la dictée est encore proposée');
+    await p.click('[data-a="session"]'); await p.waitForSelector('.cover.on .cover-body > *'); await p.waitForTimeout(500); if (lang === 'en') await shot('14-seance');
+    const seen = new Set(); let steps = 0;
+    while (steps++ < 80) {
+      if (await p.$('.cover.on .result')) break;
+      const tg = await p.evaluate(() => { const e = document.querySelector('.cover.on .tag'); return e ? e.innerText : ''; }); if (tg) seen.add(tg);
+      const t0 = await p.evaluate(() => document.querySelector('.cover.on').innerText); if (bad(t0)) fail('texte parasite (séance) : ' + t0.slice(0, 140));
+      if (await p.$('.cover.on #go')) { if (lang === 'en' && steps < 3) await shot('14-intro'); await p.click('.cover.on #go'); }
+      else if (await p.$('.cover.on .opt')) { await p.click('.cover.on .opt >> nth=0'); await p.waitForSelector('.cover.on #nx'); if (lang === 'en' && seen.size < 3) await shot('14-choix'); await p.click('.cover.on #nx'); }
+      else if (await p.$('.cover.on #in')) { for (let k = 0; k < 40 && !(await p.$('.cover.on #nx')); k++) await p.click('.cover.on #hb'); await p.waitForSelector('.cover.on #nx'); await p.click('.cover.on #nx'); }
+      await p.waitForTimeout(60);
+    }
+    if (!(await p.$('.cover.on .result'))) fail('la séance ne se termine pas'); const rs = await p.evaluate(() => document.querySelector('.cover.on').innerText);
+    if (bad(rs) || !/du premier coup/.test(rs)) fail('écran de fin de séance : ' + rs.slice(0, 120)); if (lang === 'en') await shot('14-fin-seance');
+    await p.click('.cover.on [data-x2]'); await p.waitForTimeout(650); console.log('Séance en', lang === 'en' ? 'anglais' : 'français', ': OK (', [...seen].join(', '), ')');
+  }
+  await session('en'); await session('fr');
+  await p.click('.tab[data-t="today"]'); await p.click('[data-a="method"]'); await p.waitForSelector('.sheet.on .src'); await p.waitForTimeout(500); await shot('15-methode');
+  const mt = await p.evaluate(() => document.querySelector('.sheet.on').innerText), nsrc = (await p.$$('.sheet.on a.src')).length;
+  if (nsrc < 5 || !/Dunlosky/.test(mt) || !/Kim & Webb/.test(mt) || !/Rowland/.test(mt)) fail('sources de la méthode : ' + nsrc); if (bad(mt)) fail('texte parasite (méthode)'); await p.click('.sheet.on [data-sx]'); await p.waitForTimeout(500);
+  await p.evaluate(() => document.querySelector('.tiles').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await shot('16-entrainer');
+  console.log('Méthode et sources : OK (' + nsrc + ' références)');
   await games('en'); await games('fr');
   const frw = await p.evaluate(() => window.__spoken.slice(-1)[0]); console.log('Dernier mot prononcé :', frw);
 

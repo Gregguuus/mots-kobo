@@ -81,6 +81,66 @@ M.games.review = (list) => {
 function nextText(t) { const h = (t - Date.now()) / 36e5; return h < 1 ? 'dans moins d’une heure' : h < 24 ? 'dans ' + Math.round(h) + ' h' : 'le ' + new Date(t).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); }
 M.nextText = nextText;
 
+/* ---------- Séance du jour : se tester, espacer, varier ----------
+   Sources (détail dans l'appli, « Pourquoi ça marche ») : Dunlosky et al. 2013 ; Rowland 2014 ; Kim & Webb 2022 ; Webb & Kim 2023. */
+M.games.session = (list) => {
+  let words = (list || M.dueQueue()).filter(M.known).slice(0, 14);
+  if (words.length < 6) { const have = new Set(words); for (const w of M.weak()) { if (words.length >= 8) break; if (M.known(w) && !have.has(w)) { words.push(w); have.add(w); } } }
+  if (!words.length) { M.toast('Aucun mot à travailler'); return; }
+  const total = words.length; let solved = 0, firstOk = 0, leveled = false; const missed = [], c = cover('Séance');
+  const others = w => M.shuffle(S.words.filter(x => M.known(x) && x.w.toLowerCase() !== w.w.toLowerCase() && mean(x) !== mean(w)));
+  const many = w => others(w).length >= 3;
+  /* le format suit le niveau : reconnaître d'abord, puis retrouver et écrire le mot (le rappel actif profite davantage à la mémoire) */
+  const kindOf = w => { const p = M.P(w), l = M.lvl(p); if (!p.reps) return 'intro'; if (l <= 2 && many(w)) return Math.random() < .5 ? 'en2fr' : 'fr2en'; return 'type'; };
+  const queue = M.shuffle(words).map(w => ({ w, k: kindOf(w), first: true }));
+  const tag = t => t.first ? ({ intro: 'Nouveau mot', en2fr: 'Reconnaître', fr2en: 'Reconnaître', type: 'Retrouver et écrire' }[t.k]) : 'À revoir';
+  function show() {
+    if (!queue.length) return finish();
+    const t = queue[0]; c.prog(solved / total); c.right(Math.min(solved + 1, total) + ' / ' + total); M.keyH = null; V.stop();
+    (t.k === 'intro' ? intro : t.k === 'type' ? typed : choose)(t);
+  }
+  function settle(t, g) {
+    if (t.first) { M.grade(t.w, g); if (g >= 3) firstOk++; else missed.push(t.w); if (M.gain(g === 1 ? 1 : g === 2 ? 3 : 6)) leveled = true; }
+    queue.shift();
+    const n = t.first ? 1 : (t.n || 1) + 1;   // un mot raté revient après 3 autres, au plus deux fois dans la séance
+    if (g === 1 && n <= 2) queue.splice(Math.min(queue.length, 3), 0, { w: t.w, k: many(t.w) ? 'en2fr' : 'type', first: false, n });
+    else solved++;
+    show();
+  }
+  function intro(t) {
+    const w = t.w, ctx = M.ctxHTML(w.c);
+    c.body.innerHTML = '<div class="q-card learn"><span class="tag">' + tag(t) + '</span><p class="w">' + esc(w.w) + '</p><div>' + speakBtn() + '</div><p class="mean-line">' + esc(mean(w)) + '</p>' + (ctx ? '<p class="ctx" style="font:400 18px/1.55 var(--serif);margin:4px 0 0;text-align:left">' + ctx + '</p>' : '') + '</div>' +
+      '<p class="tip">Lis le mot, dis-le à voix haute. Je te le redemande dans un instant : c’est ce rappel qui l’ancre en mémoire.</p><button class="btn" id="go">Je l’ai vu, teste-moi</button>';
+    wireSpeak(c.body, w, null); c.body.querySelector('#go').onclick = () => { queue.shift(); queue.splice(Math.min(queue.length, 3), 0, { w, k: many(w) ? 'en2fr' : 'type', first: true, after: true }); show(); };
+    M.keyH = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.body.querySelector('#go').click(); } };
+  }
+  function choose(t) {
+    const w = t.w, rev = t.k === 'fr2en', opts = M.shuffle([w, ...others(w).slice(0, 3)]), t0 = Date.now(); let locked = false;
+    c.body.innerHTML = '<div class="q-card"><span class="tag">' + tag(t) + '</span>' + (rev ? '<p class="w fr">' + esc(mean(w)) + '</p><p class="e">Quel mot ?</p>' : '<p class="w">' + esc(w.w) + '</p><div>' + speakBtn() + '</div><p class="e">Quel est le sens ?</p>') + '</div>' +
+      '<div class="opts">' + opts.map((o, i) => '<button class="opt" data-i="' + i + '">' + esc(rev ? o.w : mean(o)) + '</button>').join('') + '</div><div id="af"></div>';
+    if (!rev) wireSpeak(c.body, w, null);
+    c.body.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+      if (locked) return; locked = true; const good = opts[+b.dataset.i] === w;
+      c.body.querySelectorAll('.opt').forEach(x => { if (opts[+x.dataset.i] === w) x.classList.add('right'); }); if (!good) b.classList.add('wrong');
+      const ctx = M.ctxHTML(w.c); V.play(w);
+      c.body.querySelector('#af').innerHTML = '<div class="feed ' + (good ? 'ok' : 'ko') + '"><b>' + (good ? 'Bien joué' : 'Pas tout à fait') + '</b><span>' + esc(w.w) + ' : ' + esc(mean(w)) + '</span>' + (ctx ? '<p class="ctx">' + ctx + '</p>' : '') + '</div><button class="btn" id="nx">Continuer</button>';
+      const go = () => settle(t, good ? (t.first && !t.after && M.lvl(M.P(w)) >= 2 && Date.now() - t0 < 4000 ? 4 : 3) : 1);
+      c.body.querySelector('#nx').onclick = go; M.keyH = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+    });
+  }
+  function typed(t) {
+    typeCard(c, t.w, { tag: tag(t), quiet: true, label: 'Continuer', after: (r, info) => settle(t, r === 0 ? 1 : info.shown || info.tries ? 2 : (t.first && info.ms < 9000 && M.lvl(M.P(t.w)) >= 4 ? 4 : 3)) });
+  }
+  function finish() {
+    c.prog(1); c.right(''); M.keyH = null; M.saveStats(); const ac = total ? Math.round(firstOk / total * 100) : 0, uniq = [...new Map(missed.map(w => [w.w, w])).values()], nx = M.nextDue();
+    c.body.innerHTML = '<div class="result"><div class="big-n">' + ac + '<small style="font-size:32px"> %</small></div><p class="muted">réussis du premier coup sur ' + total + ' mot' + (total > 1 ? 's' : '') + '</p>' + (nx ? '<p class="muted">Prochaine révision ' + nextText(nx) + '.</p>' : '') + '</div>' +
+      (uniq.length ? '<h3 class="gt" style="margin:0 4px">À retravailler (ils reviendront bientôt)</h3><ul class="missed">' + uniq.map(w => '<li><b>' + esc(w.w) + '</b> · ' + esc(mean(w)) + '</li>').join('') + '</ul>' : '<p class="center muted">Aucune erreur, bravo.</p>') +
+      '<button class="btn" data-x2>Terminé</button>';
+    c.body.querySelector('[data-x2]').onclick = () => c.close(); if (leveled) M.confetti('Niveau ' + M.level(S.st.xp) + ' !');
+  }
+  show();
+};
+
 /* ---------- Défi éclair ---------- */
 M.games.flash = () => {
   if (S.words.length < 4) { M.toast('Il faut au moins 4 mots'); return; }
@@ -149,42 +209,41 @@ M.games.cloze = () => {
   next();
 };
 
-/* ---------- Écris-le et Dictée ---------- */
+/* ---------- Écriture : rappel du mot (utilisé par « Écris-le » et par la séance) ---------- */
 const norm = s => String(s).toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, "'").replace(/[^a-z0-9']+/g, ' ').trim();
 function lev(a, b) { let r = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(r[j] + 1, n[j - 1] + 1, r[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); r = n; } return r[b.length]; }
 const bare = s => s.replace(/^(to|le|la|les|un|une|des|se) /, '').replace(/^[lsd]'/, '');
 M.checkAnswer = (input, w) => { const a = bare(norm(input)), b = bare(norm(w.w)); if (!a) return 0; if (a === b) return 2; return b.length > 4 && lev(a, b) <= 1 ? 1 : 0; };
-function typeGame(mode) {
-  const dict = mode === 'dict', c = cover(dict ? 'Dictée' : 'Écris-le'), pool = M.weak(), w = pool[Math.floor(Math.random() * Math.min(15, pool.length))];
-  let shown = 0, tries = 0, done = false;
+function typeCard(c, w, o) {
+  let shown = 0, tries = 0, done = false; const t0 = Date.now();
   const letters = [...w.w], nL = letters.filter(ch => /\p{L}/u.test(ch)).length;
   const mask = () => { let k = 0; return letters.map(ch => /\p{L}/u.test(ch) ? (k++ < shown ? ch : '_') : ch).join(' '); };
-  c.body.innerHTML = '<div class="q-card">' +
-    (dict ? speakBtn('big') + '<p class="e">Écoute, puis écris le mot</p><p class="e"><b>Indice :</b> ' + esc(mean(w)) + '</p>' : '<p class="w fr">' + esc(mean(w)) + '</p>') +
+  c.body.innerHTML = '<div class="q-card">' + (o.tag ? '<span class="tag">' + esc(o.tag) + '</span>' : '') + '<p class="w fr">' + esc(mean(w)) + '</p>' +
     (M.ctxSegs(w.c).some(x => x[1]) ? '<p class="ctx" style="font:400 18px/1.55 var(--serif);margin:4px 0 0;text-align:left">' + M.ctxHTML(w.c, true) + '</p>' : '') + '</div>' +
     '<p class="hintl" id="hn" aria-label="' + nL + ' lettres">' + esc(mask()) + '</p>' +
     '<form id="fm"><input class="typein" id="in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Ta réponse"></form><p class="verdict" id="vd" aria-live="polite"></p><div id="af"></div>' +
-    '<div class="pairs" id="ctl"><button class="btn gray" id="hb" type="button">Une lettre</button><button class="btn" id="ok" type="button">Valider</button></div>' +
-    (dict ? '<p class="tip" id="tip">Touche le haut-parleur pour écouter. Pas de son ? Vérifie le mode silencieux et le volume.</p>' : '<p class="tip" id="tip"></p>');
-  const inp = c.body.querySelector('#in'), vd = c.body.querySelector('#vd'), tip = c.body.querySelector('#tip');
-  let play = () => {};
-  if (dict) { play = wireSpeak(c.body, w, tip); later(() => play(null, true), 450); }
-  later(() => { try { if (!dict) inp.focus(); } catch (e) {} }, 350);
+    '<div class="pairs" id="ctl"><button class="btn gray" id="hb" type="button">Une lettre</button><button class="btn" id="ok" type="button">Valider</button></div><p class="tip" id="tip"></p>';
+  const inp = c.body.querySelector('#in'), vd = c.body.querySelector('#vd');
+  later(() => { try { inp.focus(); } catch (e) {} }, 350);
+  const next = r => o.after(r, { shown, tries, ms: Date.now() - t0 });
   c.body.querySelector('#hb').onclick = () => { if (done) return; shown++; c.body.querySelector('#hn').textContent = mask(); if (shown >= nL) finish(0); else inp.focus(); };
   function finish(r) {
     done = true; inp.disabled = true; inp.classList.add(r ? 'ok' : 'ko'); if (!r) inp.value = w.w;
     vd.textContent = r === 2 ? 'Exact !' : r === 1 ? 'Presque ! Ça s’écrit « ' + w.w + ' »' : 'C’était « ' + w.w + ' »'; vd.style.color = r ? 'var(--green)' : 'var(--red)';
-    const pts = r ? Math.max(2, (dict ? 15 : 12) - shown * 3 - tries * 3) : 0; if (pts) M.gain(pts); M.setProg(w, r > 0);
-    c.body.querySelector('#ctl').hidden = true; if (!dict) V.play(w);
-    c.body.querySelector('#af').innerHTML = (M.ctxPlain(w.c) ? '<div class="q-card" style="text-align:left"><p class="ctx" style="font:400 18px/1.55 var(--serif);margin:0">' + M.ctxHTML(w.c) + '</p></div>' : '') + '<button class="btn" id="nx">Suivant</button>';
-    c.body.querySelector('#nx').onclick = () => { c.close(true); typeGame(mode); }; M.keyH = e => { if (e.key === 'Enter') { e.preventDefault(); c.close(true); typeGame(mode); } };
+    if (!o.quiet) { const pts = r ? Math.max(2, 12 - shown * 3 - tries * 3) : 0; if (pts) M.gain(pts); M.setProg(w, r > 0); }
+    c.body.querySelector('#ctl').hidden = true; V.play(w);
+    c.body.querySelector('#af').innerHTML = (M.ctxPlain(w.c) ? '<div class="q-card" style="text-align:left"><p class="ctx" style="font:400 18px/1.55 var(--serif);margin:0">' + M.ctxHTML(w.c) + '</p></div>' : '') + '<button class="btn" id="nx">' + (o.label || 'Suivant') + '</button>';
+    c.body.querySelector('#nx').onclick = () => next(r); M.keyH = e => { if (e.key === 'Enter') { e.preventDefault(); next(r); } };
   }
   c.body.querySelector('#fm').onsubmit = e => { e.preventDefault(); if (done || !inp.value.trim()) return; const r = M.checkAnswer(inp.value, w); if (r) return finish(r);
     tries++; inp.classList.remove('ko'); void inp.offsetWidth; inp.classList.add('ko'); if (tries >= 3) return finish(0); vd.style.color = 'var(--red)'; vd.textContent = tries === 1 ? 'Pas tout à fait, réessaie.' : 'Encore raté. Une lettre peut t’aider.'; };
   c.body.querySelector('#ok').onclick = () => c.body.querySelector('#fm').requestSubmit();
 }
-M.games.write = () => { if (S.words.length < 2) { M.toast('Pas assez de mots'); return; } typeGame('write'); };
-M.games.dict = () => { if (S.words.length < 2) { M.toast('Pas assez de mots'); return; } typeGame('dict'); };
+function typeGame() {
+  const c = cover('Écris-le'), pool = M.weak(), w = pool[Math.floor(Math.random() * Math.min(15, pool.length))];
+  typeCard(c, w, { label: 'Suivant', after: () => { c.close(true); typeGame(); } });
+}
+M.games.write = () => { if (S.words.length < 2) { M.toast('Pas assez de mots'); return; } typeGame(); };
 
 /* ---------- Relecture des passages ---------- */
 M.games.passages = (list, title) => {

@@ -12,7 +12,8 @@ Ouvrir : https://gregguuus.github.io/mots-kobo/app.html
 - **Relecture des passages** (comme la « relecture quotidienne » de Readwise, mais gratuite et pour les livres copiés à la main, que Readwise ne synchronise pas) : chaque jour, 5 passages surlignés reviennent, avec répétition espacée (À revoir, Retenu, Acquis). Carte « Souvenir du jour » sur Aujourd'hui.
 - **Fiche livre** : touche un titre (Annotations ou Progrès) pour voir progression, temps de lecture, temps restant estimé, passages, notes, mots, relire ce livre, tout copier en Markdown.
 - **Lecture** (onglet Progrès) : temps de lecture par jour (30 jours), série de jours lus, livres en cours avec temps restant, livres terminés. La Kobo ne garde qu'un total par livre : le programme de la Kobo le relève chaque minute et en déduit le temps par jour.
-- **Jeux** : Défi éclair, Paires, Phrase à trous, Écris-le, Dictée (avec indice).
+- **Séance du jour** : un mélange adaptatif (découverte, reconnaissance, rappel écrit avec indices) qui suit le niveau de chaque mot, ramène les mots ratés après trois autres, et corrige après chaque réponse. Les choix reposent sur la recherche (Dunlosky et al. 2013 ; Rowland 2014 ; Kim & Webb 2022 ; Webb & Kim 2023), détaillée dans l’appli (« Pourquoi ça marche »).
+- **Jeux** : Défi éclair, Paires, Phrase à trous, Écris-le. Cartes à retourner pour la méthode classique.
 - **Son** : vraie prononciation (Wiktionary via dictionaryapi.dev) pour l'anglais, voix de l'iPhone sinon ; réglages de voix et de vitesse, test du son.
 - **Rappel quotidien** dans l'app **Rappels** de l'iPhone : le bouton ouvre le menu Partager (`navigator.share`) avec un titre et le lien de l'appli ; il reste à choisir « Rappels », l'heure et « Répéter › Tous les jours ». Apple ne permet pas à une appli web de créer elle-même un rappel qui se répète.
 - Les textes passent par un nettoyage (entités HTML, espaces insécables, caractères invisibles).
