@@ -6,6 +6,7 @@ ressources libres. Chaque source garde sa licence ; le contenu est fourni pour u
 | Source | Ce qu'elle apporte | Licence |
 |---|---|---|
 | **Wiktionnaire** (fr.wiktionary.org), section espagnol, extrait par [wiktextract](https://github.com/tatuylonen/wiktextract) / kaikki.org, mis en StarDict par [alexis-morain](https://github.com/alexis-morain/koreader-spanish-french-dictionary) | définitions françaises des mots espagnols, formes conjuguées et pluriels décrits un à un | CC BY-SA 4.0 et GFDL (scripts : MIT) |
+| **Wikcionario** (es.wiktionary.org) mis en StarDict par [xxyzz](https://github.com/xxyzz/wiktionary_stardict) (`es-es`) | définitions entièrement en espagnol, exemples, sinónimos | CC BY-SA 4.0 (scripts : GPLv3+) |
 | **Wiktionnaire / Wikcionario** mis en StarDict par [xxyzz/wiktionary_stardict](https://github.com/xxyzz/wiktionary_stardict) (`es-fr`, `fr-es`) | prononciation (API), exemples traduits, synonymes, étymologie, définitions en espagnol des mots français | CC BY-SA 4.0 (scripts : GPLv3+) |
 | **Wiktionary anglais** mis en TSV par [Vuizur/Wiktionary-Dictionaries](https://github.com/Vuizur/Wiktionary-Dictionaries) | la ligne « EN » (glose anglaise) | CC BY-SA 4.0 |
 | **[Apertium](https://github.com/apertium/apertium-fr-es)** `apertium-fr-es` | liste lexicale bilingue français-espagnol révisée à la main (équivalents sûrs, genres) | GNU GPL v2 ou ultérieure |

@@ -32,6 +32,8 @@ get('https://github.com/xxyzz/wiktionary_stardict/releases/latest/download/es-fr
 untar(f'{DL}/xxyzz-es-fr.tar.zst', f'{X}/xxyzz-es-fr', zst=True)
 get('https://github.com/xxyzz/wiktionary_stardict/releases/latest/download/fr-es.tar.zst', f'{DL}/xxyzz-fr-es.tar.zst')
 untar(f'{DL}/xxyzz-fr-es.tar.zst', f'{X}/xxyzz-fr-es', zst=True)
+get('https://github.com/xxyzz/wiktionary_stardict/releases/latest/download/es-es.tar.zst', f'{DL}/xxyzz-es-es.tar.zst')
+untar(f'{DL}/xxyzz-es-es.tar.zst', f'{X}/xxyzz-es-es', zst=True)
 # Apertium fr-es (GPL) et Open Multilingual Wordnet (WOLF, MCR)
 clone('https://github.com/apertium/apertium-fr-es', f'{SRC}/apertium')
 clone('https://github.com/omwn/omw-data', f'{SRC}/omw')

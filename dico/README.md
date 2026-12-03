@@ -1,18 +1,22 @@
-# Dictionnaires Espagnol ↔ Français pour KOReader
+# Dictionnaire total Español ⇄ Français pour KOReader
 
-Deux dictionnaires StarDict hors ligne, faits pour **lire des livres en espagnol sur la Kobo** avec KOReader :
-maintiens un mot, la traduction s'affiche.
+**Un seul** dictionnaire StarDict hors ligne, pour **lire des livres en espagnol sur la Kobo** avec KOReader : maintiens un mot, tout s'affiche
+au même endroit — équivalents français, **définition entièrement en espagnol**, et le sens français → espagnol.
 
-| | Entrées | Formes reconnues (→ lemme) | Mots courants couverts¹ |
-|---|---|---|---|
-| **Espagnol → Français (riche)** | 419 669 | 599 949 | 97 % des 5 000 mots les plus fréquents, 86 % des 30 000 |
-| **Français → Espagnol (riche)** | 254 016 | 194 513 | 96 % des 5 000, 81 % des 30 000 |
+| | |
+|---|---|
+| Entrées | 744 487 |
+| Formes reconnues (conjugaisons, pluriels, pronoms collés → mot de base) | 1 507 624 |
+| Mots courants espagnols couverts¹ | 92 % des 30 000 plus fréquents |
+| Mots courants français couverts¹ | 87 % des 30 000 plus fréquents |
+| Taille sur la Kobo | ≈ 71 Mo (archive 44 Mo) |
 
-¹ Mots de la liste de fréquence `wordfreq`, trouvés *avec* une traduction ou une définition (pas seulement une glose anglaise). Les mots
-manquants des listes sont surtout de l'anglais, des mots d'internet ou des mots écrits sans accent (*tambien*, *aqui*).
+¹ Liste de fréquence `wordfreq`, mots écrits avec leurs accents (les mots manquants sont surtout de l'anglais, du web, des mots sans accent).
 
 ## Ce que montre une entrée
 - **Équivalents français** classés : en gras ceux corroborés par plusieurs sources, en petit (« aussi : ») ceux qui ne viennent que d'un wordnet ; genre des noms.
+- **Définition en espagnol** (Wikcionario) : sens numérotés, exemples, synonymes, étymologie — sous un bandeau « DEFINICIÓN EN ESPAÑOL ».
+- **Français → espagnol** : les mots français ont leur propre entrée ; si un mot existe dans les deux langues (*animal*), les deux apparaissent sous des bandeaux.
 - **Définition du Wiktionnaire** : prononciation (API), sens numérotés, exemples traduits, synonymes, étymologie.
 - **Ligne « EN »** : glose anglaise courte (utile quand la source française est pauvre).
 - **Toutes les formes** : le mot sélectionné peut être conjugué (*tuvieron*, *fuésemos*), au pluriel ou au féminin (*jóvenes*, *heureuses*),
@@ -25,15 +29,15 @@ KOReader doit déjà être installé sur la Kobo. Branche-la, touche « Connecte
 curl -fsSL https://raw.githubusercontent.com/gregguuus/mots-kobo/main/kobo/dico.sh | sh
 ```
 Dans KOReader : *Recherche › Réglages › Dictionnaires › Gérer les dictionnaires*, coche les deux nouveaux et mets « Espagnol → Français (riche) » en premier
-(ou, sans le Mac, copie à la main les dossiers de `dictionnaires/*.tar.gz` dans `koreader/data/dict/`).
+(ou, sans le Mac, copie à la main le dossier de `dictionnaires/es-total.tar.gz` dans `koreader/data/dict/`).
 
 ## Reconstruire
 ```
 pip install -r dico/requirements.txt
 python3 dico/fetch_sources.py        # télécharge les sources libres dans dico/work (≈ 400 Mo)
 python3 dico/parse_sources.py
-python3 dico/build.py                # écrit dico/work/out/{es-fr-riche,fr-es-riche}
-python3 dico/validate.py dico/work/out/es-fr-riche dico/work/out/fr-es-riche   # tri, décalages, dictzip
+python3 dico/build_total.py          # écrit dico/work/out/es-total (le dictionnaire unique)
+python3 dico/validate.py dico/work/out/es-total   # tri, décalages, dictzip
 python3 -m unittest dico/test_morph.py
 ```
 `DICO_WORK=<dossier>` change le dossier de travail. `check.py <out> mot1,mot2 mot3` mesure la couverture et affiche des entrées.

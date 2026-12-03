@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installe les dictionnaires Espagnol↔Français dans KOReader, sur la Kobo branchée au Mac :
+# Installe le dictionnaire total Español ⇄ Français dans KOReader, sur la Kobo branchée au Mac :
 #   curl -fsSL https://raw.githubusercontent.com/gregguuus/mots-kobo/main/kobo/dico.sh | sh
 # (MOTSKOBO_BRANCH=<branche> pour une autre branche ; MOTSKOBO_VOLUME=<dossier> si la Kobo n'est pas /Volumes/KOBOeReader)
 set -e
@@ -8,7 +8,7 @@ BRANCH=${MOTSKOBO_BRANCH:-main}
 BASE=${MOTSKOBO_DL:-https://github.com/$REPO/raw/$BRANCH/dictionnaires}
 V=${MOTSKOBO_VOLUME:-/Volumes/KOBOeReader}
 echo ""
-echo "== Dictionnaires Espagnol ↔ Français pour KOReader =="
+echo "== Dictionnaire total Español ⇄ Français pour KOReader =="
 if [ ! -d "$V/.kobo" ]; then
   echo "Branche ta Kobo au Mac et touche « Connecter » sur la liseuse…"
   while [ ! -d "$V/.kobo" ]; do sleep 2; done
@@ -21,17 +21,16 @@ fi
 D="$V/.adds/koreader/data/dict"
 mkdir -p "$D"
 TMP=$(mktemp -d)
-for N in es-fr-riche fr-es-riche; do
-  echo "Téléchargement de $N…"
-  curl -fsSL "$BASE/$N.tar.gz" -o "$TMP/$N.tar.gz"
-  rm -rf "$D/$N"
-  tar -xzf "$TMP/$N.tar.gz" -C "$D"
-  echo "  installé : $D/$N"
-done
+N=es-total
+echo "Téléchargement du dictionnaire (≈ 44 Mo)…"
+curl -fsSL "$BASE/$N.tar.gz" -o "$TMP/$N.tar.gz"
+rm -rf "$D/$N" "$D/es-fr-riche" "$D/fr-es-riche"    # remplace aussi les anciens dictionnaires séparés
+tar -xzf "$TMP/$N.tar.gz" -C "$D"
+echo "  installé : $D/$N"
 rm -rf "$TMP"
 sync
 if command -v diskutil >/dev/null 2>&1; then diskutil eject "$V" >/dev/null && echo "Kobo éjectée."; fi
 echo ""
 echo "C'est fini ! Débranche la Kobo, ouvre un livre en espagnol dans KOReader et maintiens un mot."
-echo "Au premier lancement, KOReader : Recherche > Réglages > Dictionnaires > Gérer les dictionnaires"
-echo "puis coche « Espagnol → Français (riche) » (et « Français → Espagnol (riche) ») et mets le premier en haut de la liste."
+echo "Au premier lancement : Recherche > Réglages > Dictionnaires > Gérer les dictionnaires, coche « Español ⇄ Français (total) »"
+echo "et mets-le en premier. Un seul dictionnaire : français, définitions en espagnol, et français → espagnol."
