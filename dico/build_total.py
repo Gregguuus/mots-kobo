@@ -42,6 +42,15 @@ def _init():
 def _work(v):
     return v, ('', _CJ.forms(v))
 
+def meaning(v, lemma_html):
+    """Sens du verbe : traductions françaises (sens verbaux seulement), sinon l'entrée du verbe si elle est courte."""
+    c = B.es2fr.get(v)
+    if c:
+        vb = {p: x for p, x in c.items() if p == 'verbe'}
+        t = B.render_translations(vb, B.gen_fr, 'fr', v) if vb else ''
+        if t: return t
+    return lemma_html if len(lemma_html) < 3000 else ''
+
 def main():
     es_fr, syn_es = B.build_es_fr()
     info, ents, syn_ee = read_stardict(os.path.join(W, 'x', 'xxyzz-es-es'))
@@ -85,7 +94,7 @@ def main():
         t, forms = res.get(v, ('', {}))
         for f, labs in forms.items():
             if f == v or f in entries: continue
-            entries[f] = B.form_div([(v, labs)]) + (B.render_translations(B.es2fr[v], B.gen_fr, 'fr', v) if v in B.es2fr else ''); n_f += 1; newsyn[f].add(v)
+            entries[f] = B.form_div([(v, labs)]) + meaning(v, entries[v]); n_f += 1; newsyn[f].add(v)
     print('tableaux de conjugaison', n_t, '| formes verbales ajoutées', n_f)
 
     syns = defaultdict(set)
