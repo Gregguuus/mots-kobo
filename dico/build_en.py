@@ -102,14 +102,35 @@ def conj_table(v, f):
     return '<div class="cm">Conjugation <i>Conjugaison</i></div>' + ''.join(
         f'<div class="ct"><b>{a}</b> <i>{b}</i><br>{c}</div>' for a, b, c in rows)
 
+PARTS = {'up','down','out','off','on','in','over','away','back','through','along','around','about','apart','aside','forward','together','by','with','for','at','into','onto','across','ahead','behind','after','against','from','to','of','round','under','past','up to','out of'}
+def is_phrasal(w):
+    t = w.split()
+    return (2 <= len(t) <= 3 and w == w.lower() and t[0].isalpha() and (t[-1] in PARTS) and all(x.isalpha() for x in t))
+
+def first_items(h, n=2):
+    out = []
+    for li in re.findall(r'<li[^>]*>(.*?)</li>', h, re.S):
+        t = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', re.split(r'<(?:ul|dl|ol)', li)[0])).strip(' .;')
+        t = re.sub(r'\s+([.,;:!?])', r'\1', t)
+        if len(t) >= 3 and not t.lower().startswith(('synonym', 'ipa', 'compare')): out.append(t[:150])
+        if len(out) >= n: break
+    return out
+
 def main():
     X = os.path.join(W, 'en', 'x')
     info, ents, syn_fr = read_stardict(os.path.join(X, 'en-fr'))
-    en_fr = {}
-    for w, b in ents: en_fr.setdefault(nfc(w), clean_html(b.decode('utf-8', 'replace')))
+    def pick(ents):
+        """Mots présents plusieurs fois dans la source : garde la copie dont le texte parle bien du mot."""
+        multi = defaultdict(list)
+        for w, b in ents: multi[nfc(w)].append(b.decode('utf-8', 'replace'))
+        out = {}
+        for w, L in multi.items():
+            good = [h for h in L if w.lower() in re.sub(r'<[^>]+>', ' ', h)[:800].lower()]
+            out[w] = (good or L)[0]
+        return out
+    en_fr = {w: clean_html(h) for w, h in pick(ents).items()}
     info, ents, syn_en = read_stardict(os.path.join(X, 'en-en'))
-    en_en_raw = {}
-    for w, b in ents: en_en_raw.setdefault(nfc(w), b.decode('utf-8', 'replace'))
+    en_en_raw = pick(ents)
     print('Wiktionnaire en-fr', len(en_fr), '| Wiktionary en-en', len(en_en_raw))
     en2fr = pivot_table()
 
@@ -158,11 +179,38 @@ def main():
         entries[w] = ''.join(parts)
     print('entrées', len(entries))
 
+    # --- verbes à particule (phrasal verbs)
+    def phr_gloss(p):
+        if p in en_fr:
+            it = first_items(en_fr[p])
+            if it: return ' ; '.join(it)
+        if p in en_en_raw:
+            _, secs = sections(clean_html(en_en_raw[p]))
+            for sec in secs:
+                if title(sec).startswith('Verb'):
+                    it = first_items(sec)
+                    if it: return ' ; '.join(it)
+        c = en2fr.get(p)
+        return ', '.join(f for f, _ in c.most_common(3)) if c else ''
+    pv = defaultdict(list)
+    for p in entries:
+        if is_phrasal(p) and (p in en_fr or p in en_en):
+            g = phr_gloss(p)
+            if g: pv[p.split()[0]].append((zipf(p), p, g))
+    pv = {v: sorted(l, reverse=True)[:30] for v, l in pv.items()}
+    print('verbes ayant des verbes à particule', len(pv), '| total', sum(len(l) for l in pv.values()))
+    def pv_block(v):
+        l = pv.get(v)
+        if not l: return ''
+        return ('<div class="cm">Phrasal verbs <i>Verbes à particule</i></div>' +
+                ''.join(f'<div class="pv"><b>{esc(p)}</b> — {esc(g)}</div>' for _, p, g in l))
+
     # --- verbes : formes + sens + tableau
     verbs = [w for w in entries if ' ' not in w and w.isalpha() and w == w.lower()
              and (re.search(r'<h4[^>]*>(<span[^>]*>)?Verb', entries[w]) or '<h4>Verb' in entries[w])]
     print('verbes', len(verbs))
     forms_of = defaultdict(dict)       # forme -> lemme -> étiquettes
+    extra_syn = defaultdict(set)
     n_t = 0
     for v in verbs:
         f = verb_forms(v)
@@ -172,10 +220,16 @@ def main():
         entries[v] = base + '<div class="sep"></div>' + chip('Conjugation') + t; n_t += 1
         for form, labs in f.items():
             if form != v: forms_of[form][v] = labs
+        entries[v] = pv_block(v) + entries[v]
+        for form in list(f):
+            for _, p, _g in pv.get(v, ()):
+                rest = p.split(' ', 1)[1]
+                if form != v: extra_syn[form + ' ' + rest].add(p)
+        for _, p, _g in pv.get(v, ()): extra_syn[p.split(' ', 1)[0] + ' ' + p.split(' ', 1)[1]].add(p)
     n_new = n_app = 0
     for form, lems in forms_of.items():
         blocks = ''.join(f'<div class="form"><i>forme de</i> <b>{esc(l)}</b> — {esc(" ; ".join(sorted(labs)))}</div>' for l, labs in sorted(lems.items())[:3])
-        mean = ''.join(meaning(l, True) for l in sorted(lems)[:2])
+        mean = ''.join(meaning(l, True) + pv_block(l) for l in sorted(lems)[:2])
         if form in entries:
             entries[form] = blocks + mean + '<div class="sep"></div>' + entries[form]; n_app += 1
         else:
@@ -201,6 +255,8 @@ def main():
     print('formes complétées avec le sens :', n_gen)
     for form, lems in forms_of.items():
         for l in lems: syns[form].add(l)
+    for k, v in extra_syn.items():
+        if k not in entries: syns[k].update(x for x in v if x in entries)
     syns = {k: sorted(v) for k, v in syns.items() if k not in ()}
 
     today = datetime.date.today().isoformat()
@@ -211,7 +267,7 @@ def main():
     css = (open(os.path.join(X, 'en-fr', 'en-fr.css'), encoding='utf-8').read() + '\n' + open(os.path.join(X, 'en-en', 'en-en.css'), encoding='utf-8').read() + '\n' +
            """body{font-family:serif;line-height:1.35}
 .tr{margin:.2em 0;font-size:1.05em}.tr i{color:#444;margin-right:.4em}.weak{color:#555;font-size:.85em}
-.form{margin:.3em 0;color:#222}.sep{border-top:1px solid #999;margin:.5em 0}
+.form{margin:.3em 0;color:#222}.pv{margin:.15em 0;font-size:.95em}.sep{border-top:1px solid #999;margin:.5em 0}
 .lg{display:inline-block;margin:.5em 0 .2em;padding:0 .4em;border:1px solid #000;font-size:.72em;letter-spacing:.06em;text-transform:uppercase;font-family:sans-serif}
 .cm{margin:.7em 0 .15em;font-weight:bold;border-bottom:1px solid #000}.cm i{font-weight:normal;font-size:.85em}.ct{margin:.25em 0;font-size:.95em}.ct i{color:#444;font-size:.85em}.ct u{text-decoration:none;color:#555;font-size:.85em}
 """)
