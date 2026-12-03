@@ -65,7 +65,9 @@ LAB = {'VBZ': 'présent, 3e pers. du sing.', 'VBD': 'prétérit', 'VBN': 'partic
 def verb_forms(v):
     try: d = getAllInflections(v, upos='VERB')
     except Exception: return {}
-    if not all(k in d for k in ('VBZ', 'VBD', 'VBN', 'VBG')): return {}
+    if not all(k in d for k in ('VBZ', 'VBD', 'VBG')): return {}
+    d = dict(d)
+    d.setdefault('VBN', d['VBD'])
     out = {}
     for tag in LAB:
         for f in d[tag]: out.setdefault(f, set()).add(LAB[tag])
@@ -112,7 +114,7 @@ def main():
     en2fr = pivot_table()
 
     # --- quels mots anglais garder (utiles), sinon le dictionnaire dépasse 100 Mo
-    def useful(w): return w in en_fr or (' ' not in w and zipf(w) >= 2.2) or (' ' in w and zipf(w.replace(' ', '')) >= 0 and zipf(w.split()[0]) >= 3.5 and w in en2fr)
+    def useful(w): return w in en_fr or (' ' not in w and zipf(w) >= 1.7) or (' ' in w and zipf(w.replace(' ', '')) >= 0 and zipf(w.split()[0]) >= 3.5 and w in en2fr)
     en_en = {}
     for w, h in en_en_raw.items():
         if w in en_fr or (w == w.lower() and useful(w)):
