@@ -40,6 +40,14 @@ Le journal est dans `MotsKobo/journal.txt`. Pour arrêter l'envoi : supprimer `M
 
 Publier une nouvelle version du programme : augmenter `kobo/VERSION`, lancer `kobo/build.sh` (Go requis), pousser `KoboRoot.tgz`, `motskobo-notes-arm.gz` et `latest.json`. Les Kobo à jour la récupèrent seules dans les 6 heures.
 
+## Dictionnaires Espagnol ↔ Français (KOReader)
+Pour lire en espagnol sur la Kobo : deux dictionnaires hors ligne, **Espagnol → Français** (420 000 entrées, 600 000 formes conjuguées / pluriels / pronoms collés reconnues) et **Français → Espagnol** (254 000 entrées), avec équivalents classés, prononciation, exemples, synonymes et glose anglaise. Un appui long sur *dámelo*, *tuvieron* ou *jóvenes* donne la forme et le sens du mot de base.
+Installation (Kobo branchée au Mac, KOReader déjà installé) :
+```
+curl -fsSL https://raw.githubusercontent.com/gregguuus/mots-kobo/main/kobo/dico.sh | sh
+```
+Détails, limites et reconstruction : [`dico/README.md`](dico/README.md). Sources libres et licences : [`dico/LICENCES.md`](dico/LICENCES.md).
+
 ## Tests
 ```
 tests/run_ui_test.sh                      # appli sur un iPhone émulé (Go, Python, Node, Playwright)
