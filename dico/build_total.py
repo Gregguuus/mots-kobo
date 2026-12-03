@@ -40,8 +40,7 @@ def _init():
     import logging; logging.disable(logging.CRITICAL)
     from morph import Conj; _CJ = Conj('es')
 def _work(v):
-    from morph import conj_table
-    return v, (conj_table(_CJ, v), _CJ.forms(v))
+    return v, ('', _CJ.forms(v))
 
 def main():
     es_fr, syn_es = B.build_es_fr()
@@ -72,10 +71,10 @@ def main():
     print('entrées totales', len(entries))
 
     # ---- tableaux de conjugaison complets + toutes les formes simples des verbes
-    from morph import Conj, conj_table
+    from morph import Conj
     cj = Conj('es'); inf = set(cj.cg.get_infinitives())
     vb = [w for w in entries if w in inf and ' ' not in w and re.search(r'verb', entries[w], re.I)]
-    cache = os.path.join(W, 'conj_cache.pkl')
+    cache = os.path.join(W, 'conj_forms.pkl')
     if os.path.exists(cache): res = pickle.load(open(cache, 'rb'))
     else:
         import multiprocessing as mp
@@ -84,11 +83,9 @@ def main():
     n_t = n_f = 0; newsyn = defaultdict(set)
     for v in vb:
         t, forms = res.get(v, ('', {}))
-        if t:
-            entries[v] += '<div class="sep"></div>' + chip('Conjugación') + t; n_t += 1
         for f, labs in forms.items():
             if f == v or f in entries: continue
-            entries[f] = B.form_div([(v, labs)]); n_f += 1; newsyn[f].add(v)
+            entries[f] = B.form_div([(v, labs)]) + (B.render_translations(B.es2fr[v], B.gen_fr, 'fr', v) if v in B.es2fr else ''); n_f += 1; newsyn[f].add(v)
     print('tableaux de conjugaison', n_t, '| formes verbales ajoutées', n_f)
 
     syns = defaultdict(set)
