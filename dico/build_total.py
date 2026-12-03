@@ -1,45 +1,69 @@
 #!/usr/bin/env python3
-"""Un SEUL dictionnaire StarDict « total » : espagnol→français + définitions en espagnol + français→espagnol.
+"""Un SEUL dictionnaire StarDict « total » : espagnol→français (riche) + dictionnaire entièrement en espagnol.
 Usage : python3 build_total.py [dossier_sortie]"""
 import os, sys, re, html, datetime, shutil
-from collections import defaultdict
+from collections import defaultdict, Counter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build as B                      # charge les sources et fournit build_es_fr / build_fr_es
 from sdlib import write_stardict, read_stardict
 
 NAME = 'es-total'
-BOOK = 'Español ⇄ Français (total)'
+BOOK = 'Español → Français + Diccionario español (total)'
 W = B.SP; OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(W, 'out')
 
 def chip(t): return f'<div class="lg">{t}</div>'
 
+def pivot_table():
+    """anglais -> français, via les synsets du wordnet (pour les mots espagnols sans traduction française)."""
+    syn = defaultdict(set)
+    for line in open(os.path.join(W, 'src', 'omw', 'wns', 'eng', 'wn-data-eng.tab'), encoding='utf-8'):
+        p = line.rstrip('\n').split('\t')
+        if len(p) >= 3 and p[1] == 'lemma': syn[p[0]].add(p[2].replace('_', ' ').lower())
+    en2fr = defaultdict(Counter)
+    for sid, ens in syn.items():
+        for f in B.D['omw_fr'].get(sid, ()):
+            for e in ens: en2fr[e][f] += 1
+    return en2fr
+
+def pivot_row(en_line, en2fr):
+    c = Counter()
+    for g in re.split(r'\s*;\s*', en_line)[:3]:
+        g = re.sub(r'^(to|a|an|the)\s+', '', g.strip().lower())
+        if g and len(g.split()) <= 2 and re.fullmatch(r"[a-z' -]+", g):
+            for f, n in en2fr.get(g, {}).items(): c[f] += n
+    best = [f for f, _ in c.most_common(4)]
+    return '<div class="tr"><i>via l’anglais</i> <small class="weak">' + ', '.join(B.esc(f) for f in best) + '</small></div>' if best else ''
+
 def main():
     es_fr, syn_es = B.build_es_fr()
-    fr_es, syn_fr = B.build_fr_es()
     info, ents, syn_ee = read_stardict(os.path.join(W, 'x', 'xxyzz-es-es'))
     es_es = {}
     for w, b in ents: es_es.setdefault(B.nfc(w), B.clean_html(b.decode('utf-8', 'replace')))
     print('Wikcionario es-es :', len(es_es), 'entrées,', sum(len(v) for v in syn_ee.values()), 'formes')
 
+    en2fr = pivot_table(); n_piv = 0
+    for w, h in list(es_fr.items()):
+        if h.startswith('<div class="en">') and not es_es.get(w):
+            r = pivot_row(re.sub(r'<[^>]+>', '', h).replace('EN', '', 1), en2fr)
+            if r: es_fr[w] = r + h; n_piv += 1
+    for w in es_es:
+        if w not in es_fr: continue
+        h = es_fr[w]
+        if h.startswith('<div class="en">'):
+            r = pivot_row(re.sub(r'<[^>]+>', '', h).replace('EN', '', 1), en2fr)
+            if r: es_fr[w] = r + h; n_piv += 1
+    print('mots complétés « via l’anglais » :', n_piv)
+
     entries = {}
-    both = 0
-    for w in set(es_fr) | set(es_es) | set(fr_es):
+    for w in set(es_fr) | set(es_es):
         parts = []
-        spanish = bool(es_fr.get(w) or es_es.get(w))
-        french = bool(fr_es.get(w))
-        if es_fr.get(w):
-            parts.append((chip('Español → Français') if french else '') + es_fr[w])
-        if es_es.get(w):
-            parts.append('<div class="sep"></div>' + chip('Definición en español') + es_es[w])
-        if french:
-            parts.append(('<div class="sep"></div>' + chip('Français → Español') if spanish else '') + fr_es[w])
-        if spanish and french: both += 1
+        if es_fr.get(w): parts.append(es_fr[w])
+        if es_es.get(w): parts.append(('<div class="sep"></div>' if parts else '') + chip('Definición en español') + es_es[w])
         entries[w] = ''.join(parts)
-    print('entrées totales', len(entries), '| mots présents dans les deux langues', both)
+    print('entrées totales', len(entries))
 
     syns = defaultdict(set)
-    for src in (syn_es, syn_fr):
-        for k, v in src.items(): syns[k].update(v)
+    for k, v in syn_es.items(): syns[k].update(v)
     for k, v in syn_ee.items():
         k = B.nfc(k)
         for t in v:
@@ -48,7 +72,7 @@ def main():
     syns = {k: sorted(v) for k, v in syns.items()}
 
     today = datetime.date.today().isoformat()
-    desc = ("Un seul dictionnaire : espagnol → français (équivalents, Wiktionnaire), définitions en espagnol (Wikcionario), français → espagnol, "
+    desc = ("Un seul dictionnaire : espagnol → français (équivalents, Wiktionnaire, Apertium, wordnets) et dictionnaire entièrement en espagnol (Wikcionario), "
             "avec toutes les formes conjuguées, pluriels et pronoms collés. Voir LICENCES.md.")
     folder = os.path.join(OUT, NAME)
     n = write_stardict(folder, NAME, entries, syns, {'bookname': BOOK, 'author': 'Mots Kobo', 'description': desc, 'date': today})
