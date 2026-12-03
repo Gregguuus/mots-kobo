@@ -120,13 +120,18 @@ def main():
     X = os.path.join(W, 'en', 'x')
     info, ents, syn_fr = read_stardict(os.path.join(X, 'en-fr'))
     def pick(ents):
-        """Mots présents plusieurs fois dans la source : garde la copie dont le texte parle bien du mot."""
+        """Mots présents plusieurs fois dans la source : on fusionne les copies, sauf celles dont l'étymologie « Composé de X et de Y » ne correspond pas au mot."""
         multi = defaultdict(list)
         for w, b in ents: multi[nfc(w)].append(b.decode('utf-8', 'replace'))
         out = {}
         for w, L in multi.items():
-            good = [h for h in L if w.lower() in re.sub(r'<[^>]+>', ' ', h)[:800].lower()]
-            out[w] = (good or L)[0]
+            toks = set(w.lower().split())
+            good = []
+            for h in L:
+                m = re.search(r'Composé de\s+([\w-]+)\s+et de\s+([\w-]+)', re.sub(r'<[^>]+>', '', h))
+                if ' ' in w and m and not ({m.group(1).lower(), m.group(2).lower()} & toks): continue
+                good.append(h)
+            out[w] = '<div class="sep"></div>'.join(good or L[:1])
         return out
     en_fr = {w: clean_html(h) for w, h in pick(ents).items()}
     info, ents, syn_en = read_stardict(os.path.join(X, 'en-en'))
