@@ -40,7 +40,8 @@ def _init():
     import logging; logging.disable(logging.CRITICAL)
     from morph import Conj; _CJ = Conj('es')
 def _work(v):
-    return v, ('', _CJ.forms(v))
+    from morph import conj_table
+    return v, (conj_table(_CJ, v), _CJ.forms(v))
 
 def meaning(v, lemma_html):
     """Sens du verbe : traductions françaises (sens verbaux seulement), sinon l'entrée du verbe si elle est courte."""
@@ -85,7 +86,7 @@ def main():
     from morph import Conj
     cj = Conj('es'); inf = set(cj.cg.get_infinitives())
     vb = [w for w in entries if w in inf and ' ' not in w and re.search(r'verb', entries[w], re.I)]
-    cache = os.path.join(W, 'conj_forms.pkl')
+    cache = os.path.join(W, 'conj_all.pkl')
     if os.path.exists(cache): res = pickle.load(open(cache, 'rb'))
     else:
         import multiprocessing as mp
@@ -94,6 +95,8 @@ def main():
     n_t = n_f = 0; newsyn = defaultdict(set)
     for v in vb:
         t, forms = res.get(v, ('', {}))
+        if t:
+            entries[v] += '<div class="sep"></div>' + chip('Conjugación') + t; n_t += 1
         for f, labs in forms.items():
             if f == v or f in entries: continue
             entries[f] = B.form_div([(v, labs)]) + meaning(v, entries[v]); n_f += 1; newsyn[f].add(v)
