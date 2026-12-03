@@ -177,7 +177,7 @@ def main():
         blocks = ''.join(f'<div class="form"><i>forme de</i> <b>{esc(l)}</b> — {esc(" ; ".join(sorted(labs)))}</div>' for l, labs in sorted(lems.items())[:3])
         mean = ''.join(meaning(l, True) for l in sorted(lems)[:2])
         if form in entries:
-            entries[form] += '<div class="sep"></div>' + blocks + mean; n_app += 1
+            entries[form] = blocks + mean + '<div class="sep"></div>' + entries[form]; n_app += 1
         else:
             entries[form] = blocks + mean; n_new += 1
     print('tableaux', n_t, '| formes ajoutées', n_new, '| complétées', n_app)
@@ -197,7 +197,7 @@ def main():
         l = sorted(lems)[0]
         m = meaning(l, False)
         if m:
-            entries[form] += '<div class="sep"></div><div class="form"><i>forme de</i> <b>' + esc(l) + '</b></div>' + m; n_gen += 1
+            entries[form] = '<div class="form"><i>forme de</i> <b>' + esc(l) + '</b></div>' + m + '<div class="sep"></div>' + entries[form]; n_gen += 1
     print('formes complétées avec le sens :', n_gen)
     for form, lems in forms_of.items():
         for l in lems: syns[form].add(l)
