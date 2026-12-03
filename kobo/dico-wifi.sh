@@ -14,9 +14,9 @@ T=$(mktemp -d)
 echo "1/3 Téléchargement du dictionnaire sur le Mac (≈ 53 Mo)…"
 curl -fL --progress-bar -o "$T/es-total.tar.gz" "$URL"
 echo "2/3 Connexion à la Kobo ($IP:$PORT)…"
-SSH="ssh -p $PORT -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 $USER_@$IP"
+SSH="ssh -n -p $PORT -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 $USER_@$IP"
 $SSH "mkdir -p $DEST && echo connecté" || { echo "Connexion impossible : le serveur SSH de KOReader est-il activé, et la Kobo sur le même Wi-Fi que le Mac ?"; exit 1; }
 echo "3/3 Envoi et installation (quelques minutes)…"
-$SSH "cd $DEST && rm -rf es-total es-fr-riche fr-es-riche && tar -xzf - && sync && echo installé" < "$T/es-total.tar.gz"
+ssh -p $PORT -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null $USER_@$IP "cd $DEST && rm -rf es-total es-fr-riche fr-es-riche && tar -xzf - && sync && echo installé" < "$T/es-total.tar.gz"
 rm -rf "$T"
 echo "FINI. Sur la Kobo : désactive le serveur SSH, redémarre KOReader, puis Dictionnaire > Paramètres : coche « Español → Français + Diccionario español (total) »."
