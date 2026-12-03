@@ -49,7 +49,9 @@ def meaning(v, lemma_html):
         vb = {p: x for p, x in c.items() if p == 'verbe'}
         t = B.render_translations(vb, B.gen_fr, 'fr', v) if vb else ''
         if t: return t
-    return lemma_html if len(lemma_html) < 3000 else ''
+    if len(lemma_html) < 3000: return lemma_html
+    m = re.match(r'(?:<div class="tr">.*?</div>)+', lemma_html)
+    return m.group(0) if m else ''
 
 def main():
     es_fr, syn_es = B.build_es_fr()
