@@ -95,11 +95,12 @@ def main():
     n_t = n_f = 0; newsyn = defaultdict(set)
     for v in vb:
         t, forms = res.get(v, ('', {}))
+        base = entries[v]
         if t:
             entries[v] += '<div class="sep"></div>' + chip('Conjugación') + t; n_t += 1
         for f, labs in forms.items():
             if f == v or f in entries: continue
-            entries[f] = B.form_div([(v, labs)]) + meaning(v, entries[v]); n_f += 1; newsyn[f].add(v)
+            entries[f] = B.form_div([(v, labs)]) + meaning(v, base); n_f += 1; newsyn[f].add(v)
     print('tableaux de conjugaison', n_t, '| formes verbales ajoutées', n_f)
 
     syns = defaultdict(set)
