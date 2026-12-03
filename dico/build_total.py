@@ -62,6 +62,20 @@ def main():
         entries[w] = ''.join(parts)
     print('entrées totales', len(entries))
 
+    # ---- tableaux de conjugaison complets + toutes les formes simples des verbes
+    from morph import Conj, conj_table
+    cj = Conj('es'); inf = set(cj.cg.get_infinitives())
+    vb = [w for w in entries if w in inf and ' ' not in w and re.search(r'verb', entries[w], re.I)]
+    n_t = n_f = 0; newsyn = defaultdict(set)
+    for v in vb:
+        t = conj_table(cj, v)
+        if t:
+            entries[v] += '<div class="sep"></div>' + chip('Conjugación') + t; n_t += 1
+        for f, labs in cj.forms(v).items():
+            if f == v or f in entries: continue
+            entries[f] = B.form_div([(v, labs)]); n_f += 1; newsyn[f].add(v)
+    print('tableaux de conjugaison', n_t, '| formes verbales ajoutées', n_f)
+
     syns = defaultdict(set)
     for k, v in syn_es.items(): syns[k].update(v)
     for k, v in syn_ee.items():
@@ -69,6 +83,7 @@ def main():
         for t in v:
             t = B.nfc(t)
             if t in entries and t != k: syns[k].add(t)
+    for k, v in newsyn.items(): syns[k].update(v)
     syns = {k: sorted(v) for k, v in syns.items()}
 
     today = datetime.date.today().isoformat()
@@ -77,7 +92,7 @@ def main():
     folder = os.path.join(OUT, NAME)
     n = write_stardict(folder, NAME, entries, syns, {'bookname': BOOK, 'author': 'Mots Kobo', 'description': desc, 'date': today})
     css = (open(os.path.join(W, 'x', 'xxyzz-es-fr', 'es-fr.css'), encoding='utf-8').read() + '\n' + B.CSS +
-           '\n.lg{display:inline-block;margin:.5em 0 .2em;padding:0 .4em;border:1px solid #000;font-size:.72em;letter-spacing:.06em;text-transform:uppercase;font-family:sans-serif}\n')
+           '\n.lg{display:inline-block;margin:.5em 0 .2em;padding:0 .4em;border:1px solid #000;font-size:.72em;letter-spacing:.06em;text-transform:uppercase;font-family:sans-serif}\n.cm{margin:.7em 0 .15em;font-weight:bold;border-bottom:1px solid #000}.cm i{font-weight:normal;font-size:.85em}.ct{margin:.25em 0;font-size:.95em}.ct i{color:#444;font-size:.85em}.ct u{text-decoration:none;color:#555;font-size:.85em}\n')
     open(os.path.join(folder, NAME + '.css'), 'w', encoding='utf-8').write(css)
     lic = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'LICENCES.md')
     if os.path.exists(lic): shutil.copy(lic, os.path.join(folder, 'LICENCES.md'))

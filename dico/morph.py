@@ -218,3 +218,58 @@ def fr_nominal_forms(w, pos):
             out.update(plural(f))
     out.discard(w)
     return out
+
+# ------------------------------------------------------------------ tableau de conjugaison complet (ordre RAE)
+CT_ORDER = [
+    ('Indicativo', 'Indicatif', [('presente', 'Presente', 'présent'), ('pretérito-perfecto-compuesto', 'Pretérito perfecto compuesto', 'passé composé'),
+        ('pretérito-imperfecto', 'Pretérito imperfecto', 'imparfait'), ('pretérito-pluscuamperfecto', 'Pretérito pluscuamperfecto', 'plus-que-parfait'),
+        ('pretérito-perfecto-simple', 'Pretérito perfecto simple', 'passé simple'), ('pretérito-anterior', 'Pretérito anterior', 'passé antérieur'),
+        ('futuro', 'Futuro simple', 'futur'), ('futuro-perfecto', 'Futuro compuesto', 'futur antérieur')]),
+    ('Condicional', 'Conditionnel', [('presente', 'Condicional simple', 'présent'), ('perfecto', 'Condicional compuesto', 'passé')]),
+    ('Subjuntivo', 'Subjonctif', [('presente', 'Presente', 'présent'), ('pretérito-perfecto', 'Pretérito perfecto', 'passé'),
+        ('pretérito-imperfecto-1', 'Pretérito imperfecto (-ra)', 'imparfait'), ('pretérito-imperfecto-2', 'Pretérito imperfecto (-se)', 'imparfait'),
+        ('pretérito-pluscuamperfecto-1', 'Pretérito pluscuamperfecto (-ra)', 'plus-que-parfait'), ('pretérito-pluscuamperfecto-2', 'Pretérito pluscuamperfecto (-se)', 'plus-que-parfait'),
+        ('futuro', 'Futuro simple', 'futur'), ('futuro-perfecto', 'Futuro compuesto', 'futur antérieur')]),
+    ('Imperativo', 'Impératif', [('afirmativo', 'Afirmativo', 'affirmatif'), ('negativo', 'Negativo', 'négatif')]),
+]
+_SHOW = {'yo': 'yo', 'tú': 'tú', 'vos': 'vos', 'él': 'él/ella/ud.', 'nosotros': 'nosotros', 'vosotros': 'vosotros', 'ellos': 'ellos/ellas/uds.'}
+
+def _esc(s): return s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+
+def conj_table(cj, verb):
+    """HTML compact du tableau complet (modes et temps dans l'ordre classique), ou '' si indisponible."""
+    try: d = json.loads(cj.cg.conjugate(verb).to_json())
+    except Exception: return ''
+    mo = d.get('moods', {})
+    refl = verb.endswith('se')
+    def one(m, t):
+        items = mo.get(m, {}).get(t)
+        if not items: return ''
+        if isinstance(items, dict): items = [items]
+        seen = {}; tu = None
+        for it in items:
+            pr = it.get('pr')
+            if pr in ('ella', 'usted', 'ellas', 'ustedes') or not it.get('c'): continue
+            c = it['c'][0].strip()
+            if m == 'imperativo' and (refl and ' ' in c.split(' ', 1)[0] + ' ' and c.endswith((' tú', ' él', ' ellos', ' nosotros', ' vosotros', ' ella'))): return ''
+            body = c.split(' ', 1)[1] if pr and c.split(' ', 1)[0] == pr and ' ' in c else c
+            if m == 'imperativo' and pr == 'vos' and body == (seen.get('tú') or ''): continue
+            if pr == 'vos' and body == seen.get('tú'): continue
+            seen[pr] = body
+        if not seen: return ''
+        return ' · '.join(f'<u>{_SHOW.get(p, p)}</u> {_esc(b)}' for p, b in seen.items())
+    out = []
+    for m, fr, tenses in CT_ORDER:
+        rows = []
+        for key, es, frn in tenses:
+            l = one(m.lower(), key)
+            if l: rows.append(f'<div class="ct"><b>{es}</b> <i>{frn}</i><br>{l}</div>')
+        if rows: out.append(f'<div class="cm">{m} <i>{fr}</i></div>' + ''.join(rows))
+    nonp = []
+    for k, lab in (('infinitivo', 'Infinitivo'), ('gerundio', 'Gerundio'), ('participo', 'Participio')):
+        v = mo.get(k, {}).get(k)
+        if v:
+            v = v[0] if isinstance(v, list) else v
+            if v.get('c'): nonp.append(f'<b>{lab}</b> {_esc(v["c"][0])}')
+    if nonp: out.insert(0, '<div class="cm">Formas no personales <i>Formes non personnelles</i></div><div class="ct">' + ' · '.join(nonp) + '</div>')
+    return ''.join(out)
