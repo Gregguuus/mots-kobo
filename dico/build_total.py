@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Un SEUL dictionnaire StarDict « total » : espagnol→français (riche) + dictionnaire entièrement en espagnol.
 Usage : python3 build_total.py [dossier_sortie]"""
-import os, sys, re, html, datetime, shutil
+import os, sys, re, html, datetime, shutil, pickle
 from collections import defaultdict, Counter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build as B                      # charge les sources et fournit build_es_fr / build_fr_es
@@ -33,6 +33,15 @@ def pivot_row(en_line, en2fr):
             for f, n in en2fr.get(g, {}).items(): c[f] += n
     best = [f for f, _ in c.most_common(4)]
     return '<div class="tr"><i>via l’anglais</i> <small class="weak">' + ', '.join(B.esc(f) for f in best) + '</small></div>' if best else ''
+
+_CJ = None
+def _init():
+    global _CJ
+    import logging; logging.disable(logging.CRITICAL)
+    from morph import Conj; _CJ = Conj('es')
+def _work(v):
+    from morph import conj_table
+    return v, (conj_table(_CJ, v), _CJ.forms(v))
 
 def main():
     es_fr, syn_es = B.build_es_fr()
@@ -66,12 +75,18 @@ def main():
     from morph import Conj, conj_table
     cj = Conj('es'); inf = set(cj.cg.get_infinitives())
     vb = [w for w in entries if w in inf and ' ' not in w and re.search(r'verb', entries[w], re.I)]
+    cache = os.path.join(W, 'conj_cache.pkl')
+    if os.path.exists(cache): res = pickle.load(open(cache, 'rb'))
+    else:
+        import multiprocessing as mp
+        with mp.Pool(4, initializer=_init) as pool: res = dict(pool.imap_unordered(_work, vb, chunksize=50))
+        pickle.dump(res, open(cache, 'wb'))
     n_t = n_f = 0; newsyn = defaultdict(set)
     for v in vb:
-        t = conj_table(cj, v)
+        t, forms = res.get(v, ('', {}))
         if t:
             entries[v] += '<div class="sep"></div>' + chip('Conjugación') + t; n_t += 1
-        for f, labs in cj.forms(v).items():
+        for f, labs in forms.items():
             if f == v or f in entries: continue
             entries[f] = B.form_div([(v, labs)]); n_f += 1; newsyn[f].add(v)
     print('tableaux de conjugaison', n_t, '| formes verbales ajoutées', n_f)
