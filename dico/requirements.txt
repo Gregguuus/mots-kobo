@@ -1,0 +1,4 @@
+spacy-lookups-data
+wordfreq
+verbecc
+zstandard

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dicos">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f7f4ee">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Dicos</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div id="tabs"></div>
+  <div class="searchrow">
+    <input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Chercher un mot…" aria-label="Chercher un mot">
+    <button id="clear" aria-label="Effacer" hidden>✕</button>
+  </div>
+</header>
+<main>
+  <section id="setup" hidden></section>
+  <ul id="results" hidden></ul>
+  <section id="view" hidden>
+    <button id="back">‹ Retour</button>
+    <div id="entry"></div>
+  </section>
+  <section id="home"></section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
