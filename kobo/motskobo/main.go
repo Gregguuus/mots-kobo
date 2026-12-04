@@ -875,8 +875,33 @@ func main() {
 	}
 	if err := runOnce(*dir, *dbPath, *out, *force, *tries); err != nil {
 		logf("ERREUR : %v", err)
+		if *out == "" && *force {
+			// envoi lancé à la main : le message reste affiché dans la boîte de dialogue de la Kobo
+			fmt.Println("")
+			fmt.Println("✘ L'envoi n'a pas abouti.")
+			fmt.Println(userReason(err))
+		}
 		os.Exit(1)
 	}
+	if *out == "" && *force {
+		fmt.Println("")
+		fmt.Println("✔ Transfert terminé.")
+		fmt.Println("Tes annotations et tes mots sont à jour : ouvre Mots Kobo sur ton iPhone.")
+	}
+}
+
+// userReason traduit une erreur technique en une phrase simple pour l'écran de la Kobo.
+func userReason(err error) string {
+	m := err.Error()
+	switch {
+	case strings.Contains(m, "pas de connexion"):
+		return "La Kobo n'est pas connectée à Internet. Allume le Wi-Fi puis réessaie."
+	case strings.Contains(m, "jeton"):
+		return "Le jeton GitHub est absent ou refusé (fichier MotsKobo/config.txt)."
+	case strings.Contains(m, "clé"):
+		return "La clé est manquante dans MotsKobo/config.txt."
+	}
+	return "Détail : " + m
 }
 
 func runOnce(dir, dbPath, out string, force bool, tries int) error {
